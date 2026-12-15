@@ -4,49 +4,8 @@ import uuid
 
 import pytest
 from alembic import command
-from alembic.config import Config
-from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, make_url, text
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-
-from app.core.config import ENV_FILE
-
-
-class DatabaseTestSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
-
-    test_database_url: SecretStr
-    test_migration_database_url: SecretStr
-
-
-@pytest.fixture(scope="module")
-def settings():
-    settings = DatabaseTestSettings()
-    for url in (settings.test_database_url, settings.test_migration_database_url):
-        # These tests delete all tables, so never run them on a real database.
-        assert make_url(url.get_secret_value()).database.endswith("_test")
-    return settings
-
-
-@pytest.fixture(scope="module")
-def alembic_config(settings):
-    config = Config(str(ENV_FILE.parent / "alembic.ini"))
-    url = settings.test_migration_database_url.get_secret_value()
-    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-    command.downgrade(config, "base")
-    command.upgrade(config, "head")
-    return config
-
-
-@pytest.fixture
-def db(settings, alembic_config):
-    """A connection as the app user. Everything is rolled back afterwards."""
-    engine = create_engine(settings.test_database_url.get_secret_value())
-    with engine.connect() as connection:
-        yield connection
-        connection.rollback()
-    engine.dispose()
 
 
 def test_migrations_can_be_reversed_and_match_models(alembic_config):

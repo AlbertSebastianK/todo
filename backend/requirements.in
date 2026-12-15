@@ -2,3 +2,6 @@ alembic
 psycopg[binary]
 pydantic-settings
 sqlalchemy
+argon2-cffi
+fastapi
+uvicorn

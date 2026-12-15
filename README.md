@@ -1,6 +1,6 @@
 # Todo app
 
-The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 1 (database)**.
+The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 2 (register, login, logout)**.
 
 ## Set up on Ubuntu (once)
 
@@ -77,6 +77,27 @@ pytest
 ```
 
 All tests should pass.
+
+## Run the backend
+
+```bash
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+python main.py
+```
+
+Stop it with Ctrl+C. API docs: http://127.0.0.1:8000/docs (development only).
+
+## Upgrade an existing setup to phase 2
+
+Run once, from `backend` with the virtual environment active:
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+sed -n '/(phase 2)/,$p' .env.example >> .env
+pytest
+```
 
 ## Every new terminal
 
