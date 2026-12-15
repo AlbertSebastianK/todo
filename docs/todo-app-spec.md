@@ -43,6 +43,7 @@ Browser --> Vite dev server --/api--> FastAPI --> PostgreSQL
 
 - Everything listens on `127.0.0.1` only.
 - The browser calls `/api` on the same address as the page, so no CORS setup is needed.
+- From the Nginx stage on, the page is served by Nginx at `http://todo.localhost:8080` (see section 13); the Vite dev server stays for development.
 
 ```
 todo/
@@ -217,3 +218,25 @@ Index: `(user_id, created_at, id) WHERE deleted_at IS NULL`.
 | Not yet | Encryption, copies to another machine |
 
 **Done when:** a backup exists, the restore test passes and cron has taken a backup by itself.
+
+## 13. Nginx (stage 1: plain HTTP)
+
+```
+Browser --> Nginx 127.0.0.1:8080 --/api--> FastAPI 127.0.0.1:8000 --> PostgreSQL
+                  \--> static files in /var/www/todo/current
+```
+
+| Topic | Decision |
+|-------|----------|
+| Address | `http://todo.localhost:8080`; any other host name gets no answer (444) |
+| Files | Built page copied to root-owned release folders in `/var/www/todo/releases`; `current` is a symlink switched atomically; 3 releases kept; rollback = point the link at an older one |
+| Rate limit | Login and register: 30 a minute per address, burst 20 (429). The backend keeps its own stricter limit |
+| Client address | Nginx sets `X-Forwarded-For`; the backend believes it only from `TRUSTED_PROXY_IPS` |
+| Request id | Nginx makes it; the backend reuses it only if it is exactly 32 lowercase hex characters |
+| Limits | Body 16 kB, header/body/send timeouts 10 s, hidden files (`/.x`) get 404 |
+| Headers | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, strict CSP (`'self'` only) |
+| Cache | `/assets/` one year, immutable; page `no-cache`; only static files are compressed |
+| Logs | JSON in `/var/log/nginx/todo.access.log`; rotated by Ubuntu's own `/etc/logrotate.d/nginx` |
+| Not yet | HTTPS, `COOKIE_SECURE=true`, HSTS (stage 2). Do not expose to the internet before that |
+
+**Done when:** `ops/nginx/smoke-test.sh` shows only `ok`, and the end-to-end test passes through Nginx.

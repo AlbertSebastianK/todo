@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     port: int = Field(ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
     allowed_origins: str = Field(min_length=1)
+    # Addresses whose X-Forwarded-For header is believed: the reverse proxy (Nginx).
+    trusted_proxy_ips: str = Field(min_length=1)
     cookie_secure: bool
     session_ttl_days: int = Field(ge=1, le=90)
     auth_rate_limit_attempts: int = Field(ge=1)

@@ -1,6 +1,7 @@
 """Checks that apply to every request, before it reaches a route."""
 
 import logging
+import re
 import time
 import uuid
 
@@ -12,6 +13,9 @@ from app.core.errors import problem
 logger = logging.getLogger("app.request")
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Nginx sends its own id, so one request can be followed through both logs.
+# Only this exact shape is accepted: anything else could be used to forge log lines.
+REQUEST_ID_PATTERN = re.compile(r"[0-9a-f]{32}")
 
 
 class RequestContextMiddleware:
@@ -25,7 +29,10 @@ class RequestContextMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request_id = scope["request_id"] = uuid.uuid4().hex
+        incoming = Headers(scope=scope).get("x-request-id", "")
+        request_id = incoming if REQUEST_ID_PATTERN.fullmatch(incoming) else uuid.uuid4().hex
+        scope["request_id"] = request_id
+        client = scope["client"][0] if scope.get("client") else None
         started = time.perf_counter()
         status = None
 
@@ -51,6 +58,7 @@ class RequestContextMiddleware:
                 "request",
                 extra={
                     "request_id": request_id,
+                    "client": client,
                     "method": scope["method"],
                     "path": scope["path"],
                     "status": status,

@@ -63,6 +63,7 @@ def app_settings(settings):
         port=8000,
         log_level="INFO",
         allowed_origins=ORIGIN,
+        trusted_proxy_ips="127.0.0.1",
         cookie_secure=False,
         session_ttl_days=7,
         auth_rate_limit_attempts=100,

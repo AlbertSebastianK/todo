@@ -6,7 +6,7 @@ import sys
 import traceback
 from datetime import UTC, datetime
 
-EXTRA_FIELDS = ("request_id", "method", "path", "status", "duration_ms")
+EXTRA_FIELDS = ("request_id", "client", "method", "path", "status", "duration_ms")
 
 
 class JsonFormatter(logging.Formatter):

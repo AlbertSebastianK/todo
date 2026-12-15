@@ -16,7 +16,9 @@ def main() -> None:
         port=settings.port,
         log_config=None,  # use our JSON logging
         access_log=False,  # the middleware logs each request
-        proxy_headers=False,
+        # Believe X-Forwarded-For only when it comes from the reverse proxy.
+        proxy_headers=True,
+        forwarded_allow_ips=settings.trusted_proxy_ips,
         server_header=False,
     )
 

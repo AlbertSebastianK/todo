@@ -166,6 +166,16 @@ npm run test:e2e
 
 See `ops/backup/README.md`.
 
+## Nginx
+
+Serves the built page and forwards `/api` to the backend, at `http://todo.localhost:8080`. Guide: `docs/05-nginx.md`. Short version, after adding `TRUSTED_PROXY_IPS=127.0.0.1` and `http://todo.localhost:8080` (in `ALLOWED_ORIGINS`) to `backend/.env`:
+
+```bash
+sudo bash ops/nginx/install.sh      # once, and after changing ops/nginx files
+ops/nginx/deploy-frontend.sh        # after every frontend change (no sudo)
+ops/nginx/smoke-test.sh             # with the backend running
+```
+
 ## Every new terminal
 
 ```bash

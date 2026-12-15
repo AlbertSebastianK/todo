@@ -120,6 +120,16 @@ def test_errors_have_one_shape_and_a_request_id(client):
     assert response.json()["request_id"] == response.headers["x-request-id"]
 
 
+def test_proxy_request_id_is_kept_only_when_well_formed(client):
+    good = "a" * 32
+    kept = client.get("/api/v1/health/live", headers={"X-Request-ID": good})
+    assert kept.headers["x-request-id"] == good
+    for bad in ["short", "A" * 32, "x" * 33, 'a"}\n{"fake":1' + "a" * 20]:
+        replaced = client.get("/api/v1/health/live", headers={"X-Request-ID": bad})
+        assert replaced.headers["x-request-id"] != bad
+        assert len(replaced.headers["x-request-id"]) == 32
+
+
 def test_health(client):
     assert client.get("/api/v1/health/live").status_code == 200
     assert client.get("/api/v1/health/ready").status_code == 200
