@@ -39,6 +39,8 @@ def test_valid_data_is_accepted(db):
         {"description": None},
         {"due": None},
         {"due": "infinity"},
+        {"due": "1500-01-01T00:00:00+00:00"},
+        {"due": "5000-01-01T00:00:00+00:00"},
         {"user": uuid.uuid4()},
     ],
 )

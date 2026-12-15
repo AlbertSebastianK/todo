@@ -7,7 +7,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi import FastAPI
 
-from app.api import auth, health
+from app.api import auth, health, todos
 from app.core.config import ENV_FILE, Settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import RequestContextMiddleware, RequestGuardMiddleware
@@ -51,5 +51,6 @@ def create_app(settings: Settings) -> FastAPI:
     register_error_handlers(app)
 
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(todos.router, prefix=API_PREFIX)
     app.include_router(health.router, prefix=API_PREFIX)
     return app

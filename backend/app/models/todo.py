@@ -18,6 +18,10 @@ class Todo(Base):
             f"char_length(description) <= {DESCRIPTION_MAX_LENGTH}", name="description_length"
         ),
         CheckConstraint("isfinite(due_at)", name="due_at_finite"),
+        CheckConstraint(
+            "due_at >= '1900-01-01 00:00:00+00' AND due_at < '3000-01-01 00:00:00+00'",
+            name="due_at_range",
+        ),
         Index(
             "ix_todos_user_id_created_at",
             "user_id",

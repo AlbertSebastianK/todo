@@ -1,6 +1,6 @@
 # Todo app
 
-The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 2 (register, login, logout)**.
+The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 3 (todo API)**.
 
 ## Set up on Ubuntu (once)
 
@@ -96,6 +96,15 @@ Run once, from `backend` with the virtual environment active:
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
 sed -n '/(phase 2)/,$p' .env.example >> .env
+pytest
+```
+
+## Upgrade from phase 2 to phase 3
+
+No new packages or settings. From `backend` with the virtual environment active:
+
+```bash
+alembic upgrade head
 pytest
 ```
 
