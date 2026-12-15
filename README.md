@@ -1,6 +1,6 @@
 # Todo app
 
-The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 3 (todo API)**.
+The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 4 (complete app)**.
 
 ## Set up on Ubuntu (once)
 
@@ -106,6 +106,60 @@ No new packages or settings. From `backend` with the virtual environment active:
 ```bash
 alembic upgrade head
 pytest
+```
+
+## Frontend
+
+### Set up once
+
+Install nvm (manages Node):
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+```
+
+Close the terminal, open a new one, then:
+
+```bash
+cd frontend
+nvm install        # installs the version in .nvmrc
+npm ci             # installs exactly what package-lock.json lists
+cp .env.example .env
+```
+
+### Run
+
+Terminal 1:
+
+```bash
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+python main.py
+```
+
+Terminal 2:
+
+```bash
+cd frontend
+npm start
+```
+
+Open http://127.0.0.1:5173
+
+### Test
+
+```bash
+cd frontend
+npm run typecheck
+npm test
+```
+
+End-to-end test (needs the backend's `.venv` and `.env`; uses `todo_test`):
+
+```bash
+npx playwright install --with-deps chromium   # once, asks for your sudo password
+npm run test:e2e
 ```
 
 ## Every new terminal

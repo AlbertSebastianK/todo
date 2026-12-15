@@ -12,3 +12,7 @@ __pycache__/
 # node
 node_modules/
 dist/
+
+# test output
+test-results/
+playwright-report/
