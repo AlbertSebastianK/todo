@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Replace the database with a backup. The current one is renamed, not deleted.
+#   sudo todo-restore FILE      (stop the backend first)
+set -euo pipefail
+((EUID == 0)) || { echo "Run with sudo." >&2; exit 1; }
+[[ $# -eq 1 && -f $1 ]] || { echo "Usage: sudo todo-restore FILE" >&2; exit 1; }
+
+# shellcheck source=todo-backup.conf
+source /etc/todo-backup.conf
+export PGHOST PGPORT
+file=$(realpath "$1")
+cd /
+
+as_postgres() { runuser -u postgres -- "$@"; }
+sql() { as_postgres psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
+
+busy=$(sql -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname = '$DB_NAME'")
+((busy == 0)) || { echo "$DB_NAME is in use. Stop the backend and try again." >&2; exit 1; }
+
+read -r -p "Replace database '$DB_NAME' with $file? Type yes: " answer
+[[ $answer == yes ]] || { echo "Nothing changed."; exit 1; }
+
+stamp=$(date +%Y%m%d%H%M%S)
+new="${DB_NAME}_new_$stamp"
+old="${DB_NAME}_before_restore_$stamp"
+
+trap 'as_postgres dropdb --if-exists "$new"' EXIT
+as_postgres createdb --owner=todo_owner "$new"
+as_postgres pg_restore --exit-on-error --dbname="$new" <"$file"
+# Rights on the database itself are not part of a backup.
+sql -c "REVOKE ALL ON DATABASE $new FROM PUBLIC" \
+    -c "GRANT CONNECT ON DATABASE $new TO todo_app, todo_backup"
+# Both renames happen together, or neither does.
+sql --single-transaction \
+    -c "ALTER DATABASE $DB_NAME RENAME TO $old" \
+    -c "ALTER DATABASE $new RENAME TO $DB_NAME"
+trap - EXIT
+
+echo "Restored. The previous database is kept as $old"

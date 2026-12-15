@@ -202,3 +202,18 @@ Index: `(user_id, created_at, id) WHERE deleted_at IS NULL`.
 | 2 | Backend base, register, login, logout | Auth tests pass |
 | 3 | Todo API | G3 and G4 pass |
 | 4 | Minimal React UI: register, login, todo list | End-to-end test passes; G1 passes |
+
+## 12. Backups
+
+| Topic | Decision |
+|-------|----------|
+| Who | Ubuntu system user `todo_backup`, matched to a read-only PostgreSQL user (peer authentication, no password) |
+| What | `pg_dump` custom format of `todo`, checked before it is kept |
+| When | cron every hour; at most one backup a day |
+| Where | `/var/backups/todo`, readable only by `todo_backup` and root |
+| Keep | 7 daily and 4 weekly; cleanup only after a successful backup |
+| Logs | `/var/log/todo-backup/`, rotated weekly by logrotate, 8 kept |
+| Restore | A test into a throwaway database; a real restore keeps the old database |
+| Not yet | Encryption, copies to another machine |
+
+**Done when:** a backup exists, the restore test passes and cron has taken a backup by itself.

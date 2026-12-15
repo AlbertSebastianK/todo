@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Back up the todo database. Runs as the todo_backup user.
+#   todo-backup          back up, unless there is already a backup from today
+#   todo-backup --force  back up now
+set -euo pipefail
+umask 077
+
+# shellcheck source=todo-backup.conf
+source /etc/todo-backup.conf
+: "${DB_NAME:?}" "${BACKUP_DIR:?}" "${KEEP_DAILY:?}" "${KEEP_WEEKLY:?}" "${PGHOST:?}" "${PGPORT:?}"
+export PGHOST PGPORT
+cd / # the backup user cannot read your home folder
+
+log() { printf '%s %s\n' "$(date --iso-8601=seconds)" "$*"; }
+
+# A wrong number here could delete every backup.
+for keep in "$KEEP_DAILY" "$KEEP_WEEKLY"; do
+    [[ $keep =~ ^[1-9][0-9]*$ ]] || { log "ERROR: KEEP_ values must be 1 or more"; exit 1; }
+done
+
+daily="$BACKUP_DIR/daily"
+weekly="$BACKUP_DIR/weekly"
+mkdir -p "$daily" "$weekly"
+
+exec 9>"$BACKUP_DIR/.lock"
+flock -n 9 || { log "another backup is running, skipping"; exit 0; }
+
+if [[ ${1:-} != --force ]] && compgen -G "$daily/$DB_NAME-$(date +%F)T*.dump" >/dev/null; then
+    exit 0 # already done today; stay quiet, cron asks every hour
+fi
+
+rm -f "$daily"/*.partial
+final="$daily/$DB_NAME-$(date +%FT%H%M%S).dump"
+partial="$final.partial"
+
+on_exit() {
+    local status=$?
+    if ((status != 0)); then
+        rm -f "$partial"
+        log "ERROR: backup failed (exit $status)"
+    fi
+}
+trap on_exit EXIT
+
+pg_dump --no-password --format=custom --file="$partial" "$DB_NAME"
+pg_restore --file=/dev/null "$partial" # reads the whole file to check it
+mv "$partial" "$final"                 # only complete files get the .dump name
+
+week_file="$weekly/$DB_NAME-$(date +%G-W%V).dump"
+[[ -e $week_file ]] || ln "$final" "$week_file"
+
+# Cleanup, reached only after a successful backup.
+find "$daily" -maxdepth 1 -name "$DB_NAME-*.dump" -printf '%f\n' |
+    sed -E "s/^$DB_NAME-([0-9-]{10})T.*/\1/" | sort -ru | tail -n +"$((KEEP_DAILY + 1))" |
+    while read -r day; do
+        rm -f "$daily/$DB_NAME-$day"T*.dump
+        log "removed daily backups of $day"
+    done
+find "$weekly" -maxdepth 1 -name "$DB_NAME-*.dump" | sort -r | tail -n +"$((KEEP_WEEKLY + 1))" |
+    while read -r old; do
+        rm -f "$old"
+        log "removed $old"
+    done
+
+log "backup ok: $final ($(stat -c %s "$final") bytes)"

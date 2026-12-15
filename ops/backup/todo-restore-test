@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Prove a backup can be restored, using a throwaway database.
+#   sudo todo-restore-test [FILE]     (newest backup if no FILE)
+set -euo pipefail
+((EUID == 0)) || { echo "Run with sudo." >&2; exit 1; }
+
+# shellcheck source=todo-backup.conf
+source /etc/todo-backup.conf
+export PGHOST PGPORT
+
+file=${1:-$(find "$BACKUP_DIR/daily" -maxdepth 1 -name "$DB_NAME-*.dump" | sort | tail -n 1)}
+[[ -f $file ]] || { echo "No backup file found." >&2; exit 1; }
+file=$(realpath "$file")
+cd /
+
+as_postgres() { runuser -u postgres -- "$@"; }
+
+scratch="${DB_NAME}_restore_check_$$"
+trap 'as_postgres dropdb --if-exists "$scratch"' EXIT
+as_postgres createdb "$scratch"
+# root opens the file, so postgres needs no access to the backup folder.
+as_postgres pg_restore --exit-on-error --dbname="$scratch" <"$file"
+
+echo "Restored: $file"
+as_postgres psql -X -v ON_ERROR_STOP=1 -d "$scratch" -c \
+    "SELECT (SELECT version_num FROM alembic_version) AS schema_version,
+            (SELECT count(*) FROM users) AS users,
+            (SELECT count(*) FROM todos) AS todos"
+echo "Restore test passed."

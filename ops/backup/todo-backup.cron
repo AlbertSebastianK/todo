@@ -1,0 +1,5 @@
+# Installed as /etc/cron.d/todo-backup
+# Runs every hour; the script only backs up once a day.
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+17 * * * * todo_backup todo-backup >>/var/log/todo-backup/backup.log 2>&1

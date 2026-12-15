@@ -162,6 +162,10 @@ npx playwright install --with-deps chromium   # once, asks for your sudo passwor
 npm run test:e2e
 ```
 
+## Backups
+
+See `ops/backup/README.md`.
+
 ## Every new terminal
 
 ```bash
