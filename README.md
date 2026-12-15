@@ -1,0 +1,97 @@
+# Todo app
+
+The agreed plan is in `docs/todo-app-spec.md`. Current state: **phase 1 (database)**.
+
+## Set up on Ubuntu (once)
+
+Run one block at a time and check for errors.
+
+### 1. Tools and PostgreSQL 18
+
+```bash
+sudo apt update
+sudo apt install -y git curl unzip openssl postgresql-common
+sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+sudo apt update
+sudo apt install -y postgresql-18
+pg_lsclusters
+```
+
+`pg_lsclusters` should show version 18, `online`. Note its port. If it is not
+5432 (another PostgreSQL is installed), use that port in `.env`, and add
+`-p PORT` after `psql` in step 3.
+
+### 2. uv (manages Python)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Close the terminal and open a new one.
+
+### 3. Database and users
+
+Make two different passwords and keep them for step 5:
+
+```bash
+openssl rand -hex 24
+openssl rand -hex 24
+```
+
+Then, from the `backend` folder, create the databases and users (run once):
+
+```bash
+sudo -u postgres psql -f - < scripts/setup_db.sql
+```
+
+Set the two passwords. Each command asks for the password twice:
+
+```bash
+sudo -u postgres psql -c '\password todo_owner'
+sudo -u postgres psql -c '\password todo_app'
+```
+
+### 4. Python environment
+
+```bash
+uv venv --seed --python 3.14
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+```
+
+### 5. Settings
+
+```bash
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Replace each `CHANGE_ME` with the password of the user named on that line.
+
+### 6. Create the tables and check them
+
+```bash
+alembic upgrade head
+pytest
+```
+
+All tests should pass.
+
+## Every new terminal
+
+```bash
+cd backend
+source .venv/bin/activate
+```
+
+## Save your work in Git
+
+From the project folder:
+
+```bash
+git init -b main
+git add .
+git status        # .env must NOT be listed
+git commit -m "Phase 1: database"
+```
